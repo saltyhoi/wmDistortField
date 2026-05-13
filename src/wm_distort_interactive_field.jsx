@@ -1,8 +1,24 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
 export default function WMDistortInteractiveField() {
   const svgRef = useRef(null);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const preventScroll = (e) => {
+      e.preventDefault();
+    };
+
+    svg.addEventListener("touchstart", preventScroll, { passive: false });
+    svg.addEventListener("touchmove", preventScroll, { passive: false });
+
+    return () => {
+      svg.removeEventListener("touchstart", preventScroll);
+      svg.removeEventListener("touchmove", preventScroll);
+    };
+  }, []);
   const [shape, setShape] = useState("wide");
   const [target, setTarget] = useState({ x: 0, y: 0 });
   const [strength, setStrength] = useState(1.0);
@@ -226,6 +242,7 @@ export default function WMDistortInteractiveField() {
               onPointerCancel={(e) => e.currentTarget.releasePointerCapture(e.pointerId)}
               style={{
                 touchAction: "none",
+                overscrollBehavior: "none",
                 userSelect: "none",
                 WebkitUserSelect: "none",
                 WebkitTouchCallout: "none",
