@@ -132,20 +132,33 @@ export default function WMDistortInteractiveField() {
     return lines.filter((l) => l.length > 2);
   }, [shape, dims]);
 
+  function updateTargetFromEvent(e) {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    e.preventDefault();
+
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX;
+    pt.y = e.clientY;
+
+    const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
+
+    const rawX = degX(svgP.x);
+    const rawY = degY(svgP.y);
+
+    const p = clampToAperture(rawX, rawY);
+    setTarget(p);
+  }
+
+  function handlePointerDown(e) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    updateTargetFromEvent(e);
+  }
+
   function handlePointerMove(e) {
-  const svg = svgRef.current;
-  const pt = svg.createSVGPoint();
-
-  pt.x = e.clientX;
-  pt.y = e.clientY;
-
-  const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
-
-  const rawX = degX(svgP.x);
-  const rawY = degY(svgP.y);
-
-  const p = clampToAperture(rawX, rawY);
-  setTarget(p);
+    if (e.buttons === 0 && e.pointerType === "mouse") return;
+    updateTargetFromEvent(e);
   }
 
   function apertureElement() {
@@ -207,8 +220,17 @@ export default function WMDistortInteractiveField() {
               ref={svgRef}
               width="100%"
               viewBox={`0 0 ${W} ${H}`}
+              onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
-              className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 touch-none cursor-crosshair"
+              onPointerUp={(e) => e.currentTarget.releasePointerCapture(e.pointerId)}
+              onPointerCancel={(e) => e.currentTarget.releasePointerCapture(e.pointerId)}
+              style={{
+                touchAction: "none",
+                userSelect: "none",
+                WebkitUserSelect: "none",
+                WebkitTouchCallout: "none",
+              }}
+              className="rounded-2xl bg-gradient-to-br from-slate-50 to-slate-100 cursor-crosshair"
             >
               <defs>
                 <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
